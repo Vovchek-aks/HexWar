@@ -68,7 +68,7 @@ _ARTILLERY_PRIORITY_LIST = [
     fig.Figure,
 ]
 
-_MAX_ARMY = 25.
+_MAX_ARMY = 50.
 _MIN_EMPTIES_RATIO = .4
 
 _CAPITALS_RATIO = 2
@@ -729,11 +729,11 @@ class BotIgor(proto.Bot):
         targets = list[tuple[Cells, Cells]]()
         for player in self._session.master.players:
             yield
-            if player == self._player:
+            if player is self._player:
                 continue
 
             to_player_front = Cells()
-            for front in cells.at_changeable_front & cells.with_owner(player):
+            for front in cells.at_front & cells.with_owner(player):
                 to_player_front += self._board.get_neighbors(front)
             if not cells.with_owner(self._player) & to_player_front:
                 continue
@@ -745,7 +745,7 @@ class BotIgor(proto.Bot):
 
         if not targets:
             return
-        target = max(targets, key=lambda t: (len(t[1].as_set()), -len(t[0].as_set())))
+        target = max(targets, key=lambda t: (len(t[1]), -len(t[0])))
 
         for cell in target[0]:
             yield
@@ -771,8 +771,8 @@ class BotIgor(proto.Bot):
         if not valid_moves:
             return
 
-        most_profitable = max(valid_moves, key=lambda move: len((move.get_target_cells(self._session) -
-                                                                 cells.with_figure(fig.Land | fig.Water)).as_set()))
+        most_profitable = max(valid_moves,
+                              key=lambda move: len(move.get_target_cells(self._session).with_figure(CRITICAL)))
         self._moves_to_make.append(ValidMove(most_profitable))
 
     def _try_convert_tanks_to_howitzers(self) -> Iterator[None]:

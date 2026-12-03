@@ -10,8 +10,8 @@ import core.figures.figure as fig
 from ..figures.figures_flags import ALL_TERRAINS
 
 PRIVATES_FLAT_COUNT = 10
-PRIVATES_RATIO = .15
-PRIVATES_DECREASE_FROM_CAPITALS_RATIO = 7
+PRIVATES_RATIO = .3
+PRIVATES_DECREASE_FROM_CAPITALS_RATIO = 3
 PRIVATES_SPAWN_SPEED_MULTIPLIER = .15
 PRIVATES_WEIGHTS = {
     fig.Settlement: 1,
@@ -31,8 +31,9 @@ class PrivateFiguresSpawner(GameRule):
         privates = player_cells.with_flag(proto.Private)
 
         target_count = (PRIVATES_FLAT_COUNT +
-                        (len(empties) + len(privates)) * PRIVATES_RATIO -
-                        len(player_cells & cells.with_figure(fig.Capital)) * PRIVATES_DECREASE_FROM_CAPITALS_RATIO)
+                        (len(empties) + len(privates)) ** .8 * PRIVATES_RATIO -
+                        len(player_cells & cells.with_figure(fig.Capital)) ** 1.5
+                        * PRIVATES_DECREASE_FROM_CAPITALS_RATIO)
         if target_count <= 0:
             return
         yield
