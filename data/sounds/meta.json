@@ -7,19 +7,19 @@
     },
     "Mountain": {
       "type": "variants",
-      "elements": "figures/empty_variants"
+      "elements": "figures/mountain_loop"
     },
     "Forest": {
       "type": "variants",
-      "elements": "figures/empty_variants"
+      "elements": "figures/forest_loop"
     },
     "Swamp": {
       "type": "variants",
-      "elements": "figures/empty_variants"
+      "elements": "figures/swamp_loop"
     },
     "Desert": {
       "type": "variants",
-      "elements": "figures/empty_variants"
+      "elements": "figures/desert_loop"
     },
     "Water": {
       "type": "variants",
