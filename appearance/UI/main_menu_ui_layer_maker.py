@@ -334,8 +334,12 @@ class MainMenuUiLayerMaker:
 
         bottom_layout.append(open_in_explorer := self._make_null_button(
             self._language.get_open_file_in_explorer_message(),
-            lambda: subprocess.run(['explorer', '/select,', SAVE_FOLDER / EDIT_MAP_FILE]),
-            self._sprites_loader.load_button_10()
+            lambda: subprocess.run(['explorer', '/select,', SAVE_FOLDER / EDIT_MAP_FILE])
+            if is_map_from_editor_exists else None,
+            self._sprites_loader.load_button_10(),
+            color=RECTANGLE_BUTTON
+            if is_map_from_editor_exists else
+            INVALID_RECTANGLE_BUTTON
         ))
 
         bottom_layout.append(share_online := self._make_null_button(
