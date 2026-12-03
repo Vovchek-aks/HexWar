@@ -64,21 +64,21 @@ def _make_main_menu_loading_scene(window: Window) -> Scene:
 
 
 def _make_multibot_loading_scene(window: Window) -> Scene:
-    # map_name = random.choice([
-    #     # "SVO.json",
-    #     # "Middle East.json",
-    #     # "Finnish Gulf.json",
-    #     # "Balkans.json",
-    #     "Manchuria.json"
-    # ])
-    # bots_count = len(read_random_bot_names())
-    # if map_name in ("Finnish Gulf.json", "Balkans.json", "Manchuria.json"):
-    #     bots_count = round(bots_count / 1.5)
-    #
-    # return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
-    #     lambda: MapRandomizer.make(GameSessionLoader.make(map_name, UPS).load(),
-    #                                lambda: BotPlayerInputer(BotIgor(), UPS))
-    #     .get_randomized(bots_count, ResourcesGroup.make(Dollars(3_000_000)), 10, UPS))
+    map_name = random.choice([
+        # "SVO.json",
+        # "Middle East.json",
+        # "Finnish Gulf.json",
+        # "Balkans.json",
+        "Manchuria.json"
+    ])
+    bots_count = len(read_random_bot_names())
+    if map_name in ("Finnish Gulf.json", "Balkans.json", "Manchuria.json"):
+        bots_count = round(bots_count / 1.5)
+
+    return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
+        lambda: MapRandomizer.make(GameSessionLoader.make(map_name, UPS).load(),
+                                   lambda: BotPlayerInputer(BotIgor(), UPS))
+        .get_randomized(bots_count, ResourcesGroup.make(Dollars(3_000_000)), 10, UPS))
 
     # return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
     #     lambda: GameSessionLoader.make(random.choice([
@@ -94,8 +94,16 @@ def _make_multibot_loading_scene(window: Window) -> Scene:
     #                                lambda: BotPlayerInputer(BotIgor(), UPS))
     #     .get_randomized(len(read_random_bot_names()) // 2, ResourcesGroup.make(Dollars(3_000_000)), 10, UPS))
 
+    # def load() -> GameSession:
+    #     session = GameSessionLoader.make("Manchuria.json", UPS).load()
+    #     player = session.master.players[2]
+    #     return session.with_master(Master([player] + [other for other in session.master.players
+    #                                                   if other is not player]))
+    #
+    # return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(load)
+
     return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
-        lambda: GameSessionLoader.make("_map_from_editor.json", UPS).load()
+        lambda: GameSessionLoader.make("Manchuria.json", UPS).load()
     )
 
 
