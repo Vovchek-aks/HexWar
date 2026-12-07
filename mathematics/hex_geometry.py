@@ -73,7 +73,7 @@ def neighbors_vertexes() -> dict[Neighbor, tuple[Vector2, Vector2]]:
 
 DISTANCE_BETWEEN_CENTERS = (1.5 ** 2 + cos(pi / 6) ** 2) ** .5
 
-X_NORM = (Vector2(1, 0) + Vector2(1, 0).rotate(60)).normalize() * DISTANCE_BETWEEN_CENTERS
+X_NORM = (Vector2(1, 0) + Vector2(1, 0).rotate(60)).normalized * DISTANCE_BETWEEN_CENTERS
 Y_NORM = Vector2(0, -1) * DISTANCE_BETWEEN_CENTERS
 _matrix = Matrix2.from_vectors(X_NORM, Y_NORM)
 
@@ -83,7 +83,7 @@ def get_world_position(cell_coord: Vector2Int) -> Vector2:
 
 
 def get_distance(from_coord: Vector2Int, to_coord: Vector2Int) -> float:
-    return (get_world_position(to_coord) - get_world_position(from_coord)).length()
+    return (get_world_position(to_coord) - get_world_position(from_coord)).length
 
 
 def get_board_position(point: Vector2) -> Vector2Int:
@@ -92,11 +92,11 @@ def get_board_position(point: Vector2) -> Vector2Int:
 
 def get_direction(from_coord: Vector2Int, to_coord: Vector2Int, *, strict: bool = True) -> Vector2:
     delta = (get_world_position(to_coord) - get_world_position(from_coord))
-    if delta.length() == 0:
+    if delta.length == 0:
         assert not strict
         return delta
 
-    return delta.normalize()
+    return delta.normalized
 
 
 if __name__ == '__main__':

@@ -40,7 +40,7 @@ class Rectangle:
 
     @property
     def position(self) -> Vector2:
-        return Vector2(self._position)
+        return Vector2(*self._position)
 
     def is_surrounding(self, point: Vector2) -> bool:
         left, right, up, bottom = self.left_right_up_bottom

@@ -26,6 +26,14 @@ class Vector2(pg.Vector2):
     def perpendicular(self) -> "Vector2":
         return Vector2(-self.y, self.x)
 
+    @property
+    def normalized(self) -> "Vector2":
+        return self.normalize()
+
+    @property
+    def length(self) -> float:
+        return super().length()
+
     def with_x(self, x: float) -> "Vector2":
         return type(self)(x, self.y)
 

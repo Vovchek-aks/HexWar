@@ -154,7 +154,7 @@ class MovesAnimator(proto.MovesAnimator):
 
         delta = -ATTACK_KICKBACK_DELTA_POSITION * get_direction(coord, target)
         artillery = self._get_sprite_at(coord)
-        artillery_position = artillery.position
+        artillery_position = Vector2(*artillery.position)
         kickback = chain(self._translate_sprite(artillery, lambda t: delta * t / ATTACK_KICKBACK_DURATION,
                                                 ATTACK_KICKBACK_DURATION),
                          call(lambda: _set_sprite_position(artillery, artillery_position + delta)),
@@ -361,11 +361,11 @@ class MovesAnimator(proto.MovesAnimator):
                 return Angle(0)
 
             delta_position = ((get_jump_delta_position(t) - get_jump_delta_position(t - dt)) / dt)
-            if delta_position.length() == 0:
+            if delta_position.length == 0:
                 return Angle(0)
 
-            direction = delta_position.with_x(-delta_position.y).with_y(delta_position.x).normalize()
-            up = self._camera.orientation.rotation.inverse.apply(-Vector2.right()).normalize()
+            direction = delta_position.with_x(-delta_position.y).with_y(delta_position.x).normalized
+            up = self._camera.orientation.rotation.inverse.apply(-Vector2.right()).normalized
             return -Angle(up.angle_to(direction))
 
         return get_rocket_delta_angle
@@ -396,8 +396,8 @@ class MovesAnimator(proto.MovesAnimator):
                                             Vector2(.5, height),
                                             Vector2(1, 0))
 
-            to_end = direction * (end - start).length() * t
-            to_periapsis = camera.orientation.rotation.inverse.apply(Vector2.up()).normalize() * parabola.value(t)
+            to_end = direction * (end - start).length * t
+            to_periapsis = camera.orientation.rotation.inverse.apply(Vector2.up()).normalized * parabola.value(t)
 
             delta_position = to_end + to_periapsis
             return delta_position

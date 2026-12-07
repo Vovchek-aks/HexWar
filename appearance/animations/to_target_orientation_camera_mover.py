@@ -41,10 +41,10 @@ class ToTargetOrientationCameraMover:
 
         if time == DEFAULT:
             self._movement_speed = DEFAULT_MOVEMENT_SPEED
-            self._time_to_move = self._delta_position.length() / self._movement_speed
+            self._time_to_move = self._delta_position.length / self._movement_speed
             return
 
-        self._movement_speed = self._delta_position.length() / time
+        self._movement_speed = self._delta_position.length / time
         self._time_to_move = time
 
     def update(self, dt: float) -> None:
@@ -64,11 +64,11 @@ class ToTargetOrientationCameraMover:
         ds = self._movement_speed * dt
 
         direction = self._delta_position
-        if direction.length() < ds or ds == 0:
+        if direction.length < ds or ds == 0:
             return True
 
-        if direction.length() > 1:
-            direction = direction.normalize()
+        if direction.length > 1:
+            direction = direction.normalized
 
         direction = self._orientation.rotation.apply(direction)
 
@@ -94,7 +94,7 @@ class ToTargetOrientationCameraMover:
         if speed == 0:
             return 0
 
-        time = self._delta_position.length() / speed
+        time = self._delta_position.length / speed
         if time == 0:
             return 0
 

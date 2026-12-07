@@ -34,8 +34,8 @@ class KeyboardCameraMover:
         y = keys[MOVEMENT_DOWN] - keys[MOVEMENT_UP]
         direction = Vector2(x, y)
 
-        if direction.length() > 1:
-            direction = direction.normalize()
+        if direction.length > 1:
+            direction = direction.normalized
 
         zoom = self._orientation.zoom
         self._orientation.move(_get_movement_speed(zoom) * direction * dt)

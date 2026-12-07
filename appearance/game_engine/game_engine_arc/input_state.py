@@ -33,7 +33,7 @@ class InputState(proto.InputState):
 
     @property
     def mouse_position(self) -> Vector2:
-        return self._mouse_position.copy()
+        return self._mouse_position
 
     @property
     def pressed_keys(self) -> KEYS:

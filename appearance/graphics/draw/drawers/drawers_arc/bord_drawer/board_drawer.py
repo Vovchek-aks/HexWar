@@ -2,7 +2,6 @@ import math
 import random
 from collections import defaultdict
 from contextlib import contextmanager
-from functools import cache
 from typing import Iterator, Callable
 from time import time
 
@@ -185,10 +184,10 @@ class BoardDrawer(proto.BoardDrawer):
         center1 = (point1 + point2) / 2
         center2 = (point3 + point4) / 2
 
-        vector = (point2 - point1).normalize()
+        vector = (point2 - point1).normalized
 
         delta = vector * HATCHING_WIDTH / 2
-        cutoff = vector.perpendicular * delta.length() * math.tan(math.pi / 3)
+        cutoff = vector.perpendicular * delta.length * math.tan(math.pi / 3)
 
         polygons.append([center1 + delta,
                          center1 - delta,
