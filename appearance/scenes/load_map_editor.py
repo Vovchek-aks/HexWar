@@ -2,6 +2,7 @@ from typing import Iterator
 
 from appearance.UI.drawer import UiDrawer
 from appearance.UI.map_editor_ui_layer_maker import MapEditorUiLayerMaker
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from appearance.game_engine.game_engine_arc.input_state import InputState
 from appearance.graphics.camera.camera import CachedCamera, Camera
 from appearance.graphics.camera.camera_orientation import CameraOrientation, ReadonlyCameraOrientation
@@ -75,8 +76,10 @@ def load_map_editor(window: Window) -> Iterator[proto.Scene | Status]:
 
     yield language.get_sprite_loading_message()
     hatching_map = HatchingMap()
+    in_game_time = InGameTime()
     draw, figures_drawer, board_drawer, on_board_sprites_drawer = DrawMaker().make(screen_shape,
                                                                                    session.board,
+                                                                                   in_game_time,
                                                                                    camera.orientation,
                                                                                    hatching_map,
                                                                                    cells_change_observer,
@@ -102,8 +105,8 @@ def load_map_editor(window: Window) -> Iterator[proto.Scene | Status]:
         Layer(MapEditorBoardDrawableLayer(draw, hovered_cell_getter, camera_assistant), board_layer),
         Layer(WholeScreenDrawableLayer(draw), null_layer)
     ]
-    scene = MapEditorScene.make(camera_mover, camera_orientation, screenshot_saver, input_state, map_editor,
-                                mouse_movement_observer, layers)
+    scene = MapEditorScene.make(camera_mover, camera_orientation, screenshot_saver, input_state, in_game_time,
+                                map_editor, mouse_movement_observer, layers)
 
     def on_exit_was_pressed() -> None:
         new_session = session.with_master(Master([player

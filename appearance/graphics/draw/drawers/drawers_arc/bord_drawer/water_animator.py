@@ -9,6 +9,7 @@ from color import Color
 from mathematics.vector import Vector2Int
 from my_random import temporarily_seed
 import appearance.protocols as proto
+from timer import Timer
 
 # https://www.desmos.com/calculator/ks2vewqatg
 
@@ -48,8 +49,9 @@ class WaterAnimator(proto.WaterAnimator):
     _phase_at: dict[Vector2Int, float]
 
     def update_all(self, time: float) -> None:
-        for coord in self._sprite_at:
-            self.update_cell_at(coord, time)
+        with Timer():
+            for coord in self._sprite_at:
+                self.update_cell_at(coord, time)
 
     def update_cell_at(self, coord: Vector2Int, time: float) -> None:
         sprite = self._sprite_at[coord]

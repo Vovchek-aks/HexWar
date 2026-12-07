@@ -24,7 +24,7 @@ from appearance.graphics.draw.drawers.drawers_arc.background_drawer import Backg
 from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.annexation_hatching_map_updater import \
     AnnexationHatchingMapUpdater
 from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.hatching_map import HatchingMap
-from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.water_animator import WaterAnimator
+from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.fast_water_animator import WaterAnimator
 from appearance.graphics.draw.drawers.drawers_arc.camera_assistant_arc import CameraAssistant
 from appearance.graphics.layer_drawers.board_drawable_layer import BoardDrawableLayer
 from appearance.graphics.layer_drawers.whole_screen_drawable_layer import WholeScreenDrawableLayer
@@ -159,6 +159,7 @@ def load_game(window: Window,
     hatching_map = HatchingMap()
     draw, figures_drawer, board_drawer, on_board_sprites_drawer = DrawMaker().make(screen_shape,
                                                                                    session.board,
+                                                                                   in_game_time,
                                                                                    camera.orientation,
                                                                                    hatching_map,
                                                                                    cells_change_observer,

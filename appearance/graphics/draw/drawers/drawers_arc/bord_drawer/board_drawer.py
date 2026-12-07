@@ -3,13 +3,13 @@ import random
 from collections import defaultdict
 from contextlib import contextmanager
 from typing import Iterator, Callable
-from time import time
 
 from PIL import Image, ImageDraw
 from attrs import define, field
 import arcade as arc
 
 import appearance.graphics.colors as colors
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from appearance.graphics.colors import WHITE, WATER, SHORE
 from appearance import protocols as proto
 from appearance.graphics.draw.drawers.drawers_arc.on_board_sprites_drawer import SPRITES_SCALE_RATIO
@@ -60,6 +60,7 @@ class BoardDrawer(proto.BoardDrawer):
              sprites_loader: SpritesLoader,
              on_board_sprites_drawer: proto.OnBoardSpritesDrawer,
              make_water_animator: Callable[[dict[Vector2Int, arc.Sprite]], proto.WaterAnimator],
+             in_game_time: InGameTime,
              draw_event_finished: OnEventSubscriber[None],
              cell_changed_owner: OnEventSubscriber[Vector2Int, None]) -> "BoardDrawer":
         background_sprites = [
@@ -83,12 +84,12 @@ class BoardDrawer(proto.BoardDrawer):
                  if AtWater in board[coord].figure.FLAGS}
 
         self = cls(board, hatching_map, on_board_sprites_drawer, make_water_animator(water),
-                   backgrounds, cell_changed_owner, draw_event_finished)
+                   backgrounds, in_game_time, cell_changed_owner, draw_event_finished)
         cell_changed_owner.subscribe(self.update_cell)
 
         # https://www.desmos.com/calculator/jnxjjfgroh
         def update_highlight_ratio_multiplier():
-            self._highlight_ratio_multiplier = (1.8 * (math.e - math.e ** ((math.sin(time()
+            self._highlight_ratio_multiplier = (1.8 * (math.e - math.e ** ((math.sin(in_game_time.get()
                                                                                      * math.pi
                                                                                      / HIGHLIGHTING_PULSES_PERIOD
                                                                                      + math.pi / 2) + 1) / 2))
@@ -115,6 +116,7 @@ class BoardDrawer(proto.BoardDrawer):
     _on_board_sprites_drawer: proto.OnBoardSpritesDrawer
     _water_animator: proto.WaterAnimator
     _backgrounds: dict[Vector2Int, arc.Sprite]
+    _in_game_time: InGameTime
     _cell_changed_owner: OnEventSubscriber[Vector2Int, None]
     _draw_event_finished: OnEventSubscriber[None]
 
@@ -126,7 +128,7 @@ class BoardDrawer(proto.BoardDrawer):
     def draw_board(self) -> None:
         self._on_board_sprites_drawer.draw()
         self._shape_list.draw()
-        self._water_animator.update_all(time())
+        self._water_animator.update_all(self._in_game_time.get())
 
     def draw_highlighted(self, coord: Vector2Int, highlight_ratio: float, will_pulsate: bool = False) -> None:
         if will_pulsate:
@@ -147,7 +149,7 @@ class BoardDrawer(proto.BoardDrawer):
             self._draw_event_finished.unsubscribe(on_draw_event_finished)
 
             if AtWater in self._board[coord].figure.FLAGS:
-                self._water_animator.update_cell_at(coord, time())
+                self._water_animator.update_cell_at(coord, self._in_game_time.get())
 
         self._draw_event_finished.subscribe(on_draw_event_finished)
 

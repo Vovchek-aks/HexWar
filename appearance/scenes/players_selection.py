@@ -1,4 +1,5 @@
 from appearance.audio.sound.sounds_loader import SoundsLoader
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from my_types import TracebackType
 
 from attrs import define, field
@@ -19,6 +20,7 @@ class PlayersSelectionScene(proto.Scene):
              mouse_movement_observer: proto.MouseMovementObserver,
              camera_orientation: proto.CameraOrientation,
              screenshot_saver: ScreenshotSaver,
+             in_game_time: InGameTime,
              input_state: proto.InputState,
              layers: list[proto.LayerHolder]) -> "PlayersSelectionScene":
         return cls(camera_mover,
@@ -26,6 +28,7 @@ class PlayersSelectionScene(proto.Scene):
                    camera_orientation,
                    screenshot_saver,
                    ClicksCatcher(layers),
+                   in_game_time,
                    input_state,
                    LayersDrawer(layers[::-1]))
 
@@ -34,6 +37,7 @@ class PlayersSelectionScene(proto.Scene):
     _camera_orientation: proto.CameraOrientation
     _screenshot_saver: ScreenshotSaver
     _clicks_catcher: ClicksCatcher
+    _in_game_time: InGameTime
     _input_state: proto.InputState
     _layers: LayersDrawer
     _music: proto.SoundPlayer = field(factory=lambda: SoundsLoader.from_meta().load_player_selection_music())
@@ -43,6 +47,7 @@ class PlayersSelectionScene(proto.Scene):
         return self._next_scene
 
     def update(self) -> None:
+        self._in_game_time.update(self._input_state.dt)
         self._camera_mover.update(self._input_state.last_frame_mouse_wheel_delta,
                                   self._input_state.pressed_keys,
                                   self._input_state.dt)

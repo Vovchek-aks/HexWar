@@ -1,3 +1,4 @@
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from my_types import TracebackType
 
 from attrs import define, field
@@ -8,7 +9,7 @@ from appearance.input.keyboard_camera_mover import KeyboardCameraMover
 from appearance.input.clicks_catcher import ClicksCatcher
 from appearance.input.screenshot_saver import ScreenshotSaver
 from map_editor import MapEditor
-from statuses import Status, MISSING, ABORT_NEEDED
+from statuses import Status, MISSING
 
 
 @define
@@ -19,6 +20,7 @@ class MapEditorScene(proto.Scene):
              camera_orientation: proto.CameraOrientation,
              screenshot_saver: ScreenshotSaver,
              input_state: proto.InputState,
+             in_game_time: InGameTime,
              map_editor: MapEditor,
              mouse_movement_observer: proto.MouseMovementObserver,
              layers: list[proto.LayerHolder]) -> "MapEditorScene":
@@ -27,6 +29,7 @@ class MapEditorScene(proto.Scene):
                    screenshot_saver,
                    ClicksCatcher(layers),
                    input_state,
+                   in_game_time,
                    map_editor,
                    mouse_movement_observer,
                    LayersDrawer(layers[::-1]))
@@ -36,6 +39,7 @@ class MapEditorScene(proto.Scene):
     _screenshot_saver: ScreenshotSaver
     _clicks_catcher: ClicksCatcher
     _input_state: proto.InputState
+    _in_game_time: InGameTime
     _map_editor: MapEditor
     _mouse_movement_observer: proto.MouseMovementObserver
     _layers: LayersDrawer
@@ -45,6 +49,7 @@ class MapEditorScene(proto.Scene):
         return self._next_scene
 
     def update(self) -> None:
+        self._in_game_time.update(self._input_state.dt)
         self._map_editor.update()
         self._camera_mover.update(self._input_state.last_frame_mouse_wheel_delta,
                                   self._input_state.pressed_keys,

@@ -2,13 +2,14 @@ from typing import Iterator, Callable
 
 from appearance.UI.drawer import UiDrawer
 from appearance.UI.player_selection_ui_layer_maker import PlayersSelectionUiLayerMaker
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from appearance.game_engine.game_engine_arc.input_state import InputState
 from appearance.graphics import colors
 from appearance.graphics.camera.camera import CachedCamera, Camera
 from appearance.graphics.camera.camera_orientation import CameraOrientation, ReadonlyCameraOrientation
 from appearance.graphics.draw import DrawMaker
 from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.hatching_map import HatchingMap
-from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.water_animator import WaterAnimator
+from appearance.graphics.draw.drawers.drawers_arc.bord_drawer.fast_water_animator import WaterAnimator
 from appearance.graphics.draw.drawers.drawers_arc.camera_assistant_arc import CameraAssistant
 from appearance.graphics.layer_drawers.map_editor_board_drawable_layer import MapEditorBoardDrawableLayer
 from appearance.graphics.layer_drawers.whole_screen_drawable_layer import WholeScreenDrawableLayer
@@ -102,8 +103,10 @@ def load_players_selection(make_game_scene_loading: Callable[[GameSession], prot
 
     yield language.get_sprite_loading_message()
     hatching_map = HatchingMap()
+    in_game_time = InGameTime()
     draw, figures_drawer, board_drawer, on_board_sprites_drawer = DrawMaker().make(screen_shape,
                                                                                    session.board,
+                                                                                   in_game_time,
                                                                                    camera.orientation,
                                                                                    hatching_map,
                                                                                    cells_change_observer,
@@ -118,7 +121,7 @@ def load_players_selection(make_game_scene_loading: Callable[[GameSession], prot
         Layer(WholeScreenDrawableLayer(draw), null_layer)
     ]
     scene = PlayersSelectionScene.make(camera_mover, mouse_movement_observer, camera_orientation, screenshot_saver,
-                                       input_state, layers)
+                                       in_game_time, input_state, layers)
 
 
     def on_play_was_pressed() -> None:

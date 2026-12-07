@@ -3,6 +3,7 @@ from typing import Callable
 from attrs import frozen
 import arcade as arc
 
+from appearance.game_engine.game_engine_arc.in_game_time import InGameTime
 from core.protocols import Board, CellsChangesObserver, Empty
 import appearance.protocols as proto
 from mathematics.vector import Vector2Int
@@ -28,6 +29,7 @@ class DrawMaker:
     def make(self,
              screen_shape: Vector2Int,
              board: Board,
+             in_game_time: InGameTime,
              camera_orientation: proto.ReadonlyCameraOrientation,
              hatching_map: proto.HatchingMap,
              cells_change_observer: CellsChangesObserver,
@@ -36,7 +38,7 @@ class DrawMaker:
         sprites_loader = SpritesLoader.from_meta()
         board_drawer = BoardDrawer.make(board, hatching_map, sprites_loader,
                                         OnBoardSpritesDrawer.make(camera_orientation, SpritesPool()),
-                                        make_water_animator, draw_event_finished,
+                                        make_water_animator, in_game_time, draw_event_finished,
                                         cells_change_observer.cell_changed_owner)
 
         figures_sprites_loader = FiguresSpritesLoader(sprites_loader)
