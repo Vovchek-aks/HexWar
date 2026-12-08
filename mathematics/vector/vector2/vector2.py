@@ -42,16 +42,8 @@ class Vector2:
     def length(self) -> float:
         return (self.x ** 2 + self.y ** 2) ** .5
 
-    @property
-    def x(self) -> float:
-        return self._x
-
-    @property
-    def y(self) -> float:
-        return self._y
-
-    _x: float
-    _y: float
+    x: float
+    y: float
 
     def with_x(self, x: float) -> "Vector2":
         return type(self)(x, self.y)
@@ -62,8 +54,12 @@ class Vector2:
     def dot(self, other: "Vector2") -> float:
         return self.x * other.x + self.y * other.y
 
+    def cross_z(self, other: "Vector2") -> float:
+        return self.x * other.y - self.y * other.x
+
     def angle_to(self, other: "Vector2") -> float:
-        return math.degrees(math.acos(self.normalized.dot(other.normalized)))
+        return math.copysign(math.degrees(math.acos(self.normalized.dot(other.normalized))),
+                             self.cross_z(other))
 
     def rotate(self, angle: float) -> "Vector2":
         sin = math.sin(math.radians(angle))
@@ -97,12 +93,3 @@ class Vector2:
 
     def __bool__(self) -> bool:
         return bool(self.x or self.y)
-
-    def __hash__(self) -> int:
-        return hash(self.tuple)
-
-    def __str__(self) -> str:
-        return f"{type(self).__name__}({self.x}, {self.y})"
-
-    def __repr__(self) -> str:
-        return str(self)
