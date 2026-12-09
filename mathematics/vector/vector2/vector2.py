@@ -58,8 +58,8 @@ class Vector2:
         return self.x * other.y - self.y * other.x
 
     def angle_to(self, other: "Vector2") -> float:
-        return math.copysign(math.degrees(math.acos(self.normalized.dot(other.normalized))),
-                             self.cross_z(other))
+        dot = max(min(self.normalized.dot(other.normalized), 1), -1)
+        return math.copysign(math.degrees(math.acos(dot)), self.cross_z(other))
 
     def rotate(self, angle: float) -> "Vector2":
         sin = math.sin(math.radians(angle))
