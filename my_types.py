@@ -46,7 +46,7 @@ class NoArgsCache[T, C]:
 
     def __call__(self) -> T:
         if self._cache is DEFAULT_CACHE:
-            cache = self._func(self._caller)
-            return cache
+            self._cache = self._func(self._caller)
+            return self._cache
 
         return self._cache
