@@ -44,7 +44,7 @@ def _make_test_game_loading_scene(window: Window) -> Scene:
     def make_game_session() -> GameSession:
         session = GameSessionLoader.make("Manchuria.json", UPS).load()
         player = session.master.current_player
-        player = session.master.players[1]
+        # player = session.master.players[1]
         players_selector = PlayersSelector(session)
         players_selector.toggle(player)
         player.resources.add(ResourcesGroup.make(Dollars(1_000_000_000),
@@ -102,9 +102,9 @@ def _make_multibot_loading_scene(window: Window) -> Scene:
     #
     # return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(load)
 
-    return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
-        lambda: GameSessionLoader.make("Manchuria.json", UPS).load()
-    )
+    # return LoadingScenesMaker(window, UPS).make_multibot_loading_scene(
+    #     lambda: GameSessionLoader.make("Manchuria.json", UPS).load()
+    # )
 
 
 if __name__ == '__main__':

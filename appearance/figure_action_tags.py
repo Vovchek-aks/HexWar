@@ -4,6 +4,7 @@ from core.moves.capture import Capture
 from core.moves.grad_attack import GradAttack
 from core.moves.oreshnik_launch import OreshnikLaunch
 from core.moves.pulling import PullingInitiation, PullingTermination
+from core.moves.relocations import Assault
 from core.protocols import CanLaunchOreshnik, CanGradAttack, Figure
 from mathematics.vector import Vector2Int
 
@@ -75,6 +76,8 @@ MOVE_OF_TAG = {
     ARTILLERY_TERMINATE_PULLING: lambda: PullingTermination(Vector2Int.zero()),
     LAUNCH_ORESHNIK: lambda: OreshnikLaunch(Vector2Int.zero(), Vector2Int.zero())
 }
+
+ZERO_ASSAULT = Assault(Vector2Int.zero(), Vector2Int.zero())
 
 FLAG_OF_RESOURCE_TAKER = {
     LAUNCH_ORESHNIK: CanLaunchOreshnik,

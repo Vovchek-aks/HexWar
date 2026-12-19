@@ -3,7 +3,7 @@ from pathlib import Path
 from attrs import frozen
 
 import core.figures.figure as fig
-from core.protocols import Resource
+from core.protocols import Resource, TerrainKind
 from mathematics.rectangle import Rectangle
 from mathematics.vector import Vector2Int, Vector2
 from .sprite import Sprite, InnerBoundrySprite
@@ -36,6 +36,7 @@ _UI = "ui"
 _CURSOR = "cursor"
 _MAP_EDITOR = "map_editor"
 _TEXTURED_RECTANGLE = "textured_rectangle"
+_STICKER_ASSAULT = "sticker_assault"
 _BUTTON_1 = "button_1"
 _BUTTON_3 = "button_3"
 _BUTTON_5 = "button_5"
@@ -86,6 +87,13 @@ _ACTION_BUTTON_FOR = {
     INFANTRY_CAPTURE: "btn_inf_capture",
     INFANTRY_TO_MOTORIZATION: "btn_inf_to_moto",
     LAUNCH_ORESHNIK: "btn_launch_oreshnik",
+}
+
+_STICKER_FOR_TERRAIN_KIND: dict[type[TerrainKind], str] = {
+    fig.TerrainMountain: "sticker_mountain",
+    fig.TerrainDesert: "sticker_desert",
+    fig.TerrainForest: "sticker_forest",
+    fig.TerrainSwamp: "sticker_swamp",
 }
 
 _EFFECTS = "effects"
@@ -168,6 +176,14 @@ class SpritesLoader:
 
     def load_textured_rectangle(self) -> Sprite:
         sprite_info = self._ui[_TEXTURED_RECTANGLE]
+        return self._load_sprite(sprite_info)
+
+    def load_terrain_sticker_for(self, terrain_kind: type[TerrainKind]) -> Sprite:
+        sprite_info = self._ui[_STICKER_FOR_TERRAIN_KIND[terrain_kind]]
+        return self._load_sprite(sprite_info)
+
+    def load_sticker_assault(self) -> Sprite:
+        sprite_info = self._ui[_STICKER_ASSAULT]
         return self._load_sprite(sprite_info)
 
     def load_button_1(self) -> Sprite:

@@ -29,9 +29,10 @@ from appearance.figure_action_tags import ARTILLERY_ATTACK, HOWITZER_ATTACK, GRA
     CAPITAL_TO_WIDE_CAPITAL, TANK_AND_ARTILLERY_TO_HOWITZER, MOTORIZATION_AND_ARTILLERY_TO_GRAD, PURCHASE_SETTLEMENT, \
     PURCHASE_PRIVATE_LIGHT_FACTORY, PURCHASE_PRIVATE_HEAVY_FACTORY, MOBILISE_TOWN, INFANTRY_CAPTURE, \
     INFANTRY_TO_MOTORIZATION, LAUNCH_ORESHNIK, CONVERSIONS, COMBINATIONS, TAGS_OF, MOBILISE_SETTLEMENT, INFANTRY_SETTLE, \
-    FLAG_OF_RESOURCE_TAKER, FIGURE_OF_TAG, MOVE_OF_TAG
+    FLAG_OF_RESOURCE_TAKER, FIGURE_OF_TAG, MOVE_OF_TAG, ZERO_ASSAULT
 from appearance.layer import Layer
 from appearance.protocols import CellSelector, InputAction, ElementUi
+from core.figures.figures_flags import ALL_TERRAINS, Terrain
 from core.figures.resources_flow_flags import get_resource_flow
 from core.moves.attack import Attack
 from core.moves.capture import Capture
@@ -47,7 +48,7 @@ from core.resources import Dollars, LightIndustryProducts, HeavyIndustryProducts
 from mathematics.rectangle import Rectangle, RectangleBuilder
 from mathematics.vector import Vector2, Vector2Int
 import core.figures.figure as fig
-from my_types import combine
+from my_types import combine, NoArgsCache
 from observer import Event, OnEventSubscriber
 from statuses import MISSING, Status
 
@@ -67,6 +68,12 @@ class GameUiLayerMaker:
 
     _language: Language = Factory(Language.from_meta)
     _sprites_loader: SpritesLoader = Factory(SpritesLoader.from_meta)
+
+    _figure_menu_layer_activity_was_set_for: Event[bool, type[fig.Figure], None] = Factory(Event)
+
+    def __attrs_post_init__(self) -> None:
+        self._get_figure_menu_background.init(self)
+        self._get_figure_menu_stickers.init(self)
 
     def make(self, on_end_turn_button_was_clicked: Callable[[], None]) -> Layer:
         resources, players_turn = self._make_resources_and_player_turn()
@@ -1068,9 +1075,11 @@ class GameUiLayerMaker:
                           need_strength_and_hardness: bool = True) -> Layer:
         assert len(buttons) == len(button_tags)
 
-        menu = self._make_figure_menu_without_hints(figure, buttons, need_resources, need_strength_and_hardness)
-        menu_width, menu_height = menu.rectangle.shape
-        hint_box = BoxUi(Rectangle(menu.rectangle.position + Vector2.right() * (10 + menu_width),
+        background = self._get_figure_menu_background()
+        stickers = self._get_figure_menu_stickers()
+        menu_content = self._make_figure_menu_without_hints(figure, buttons, need_resources, need_strength_and_hardness)
+        menu_width, menu_height = background.rectangle.shape
+        hint_box = BoxUi(Rectangle(background.rectangle.position + Vector2.right() * (10 + menu_width),
                                    Vector2(menu_height, menu_height)))
 
         for button, tag in zip(buttons, button_tags):
@@ -1087,21 +1096,17 @@ class GameUiLayerMaker:
                 synchroniser.synchronise()
 
         layer = Layer.as_multiple([
-            menu,
+            menu_content,
+            background,
+            stickers,
             hint_box,
         ])
 
         self._bind_layer_to_cell_with_figure_selection(layer, figure)
         return layer
 
-    def _make_figure_menu_without_hints(self,
-                                        figure_type: type[fig.Figure],
-                                        buttons: list[ButtonUi | SwitchButtonUi],
-                                        need_resources: bool = True,
-                                        need_strength_and_hardness: bool = True) -> StretcherUi:
-        BUTTONS_COUNT = 5
-        assert len(buttons) <= BUTTONS_COUNT
-
+    @NoArgsCache
+    def _get_figure_menu_background(self) -> ImageUi:
         scale = self._screen_shape.y / 720
 
         background_margin = Vector2(20, 20) * scale
@@ -1115,12 +1120,99 @@ class GameUiLayerMaker:
                                   .build(),
                                   self._sprites_loader.load_background_3_to_2())
 
-        title_height = background.rectangle.shape.y / 6
-        title_margin = Vector2(20 * scale, background.rectangle.shape.y - 15 * scale - title_height)
+        return background
+
+    @NoArgsCache
+    def _get_figure_menu_stickers(self) -> Layer:
+        background: Rectangle = self._get_figure_menu_background().rectangle
+
+        terrains: list[Terrain] = [
+            fig.TerrainMountain,
+            fig.TerrainForest,
+            fig.TerrainDesert,
+            fig.TerrainSwamp,
+        ]
+        assert len(ALL_TERRAINS) == len(terrains)
+
+        sticker_shape = Vector2(65, 154)
+        sticker_shape *= .1 * background.shape.x / sticker_shape.x
+
+        margin = HorizontalLayoutUi.DEFAULT_MARGIN_RATIO
+        layout = HorizontalLayoutUi(RectangleBuilder(self._screen_shape)
+                                    .from_left_bottom()
+                                    .set_shape(Vector2(sticker_shape.x * len(terrains) * (1 + margin),
+                                                       sticker_shape.y))
+                                    .move(background.position +
+                                          Vector2(background.shape.x / 20,
+                                                  background.shape.y - sticker_shape.y / 2))
+                                    .build(),
+                                    reserved=len(terrains))
+
+        sticker_of_terrain = dict[Terrain, ImageUi]()
+        for terrain in terrains:
+            image = ImageUi.make(self._drawer, Rectangle.ones(),
+                                 self._sprites_loader.load_terrain_sticker_for(terrain))
+            sticker_of_terrain[terrain] = image
+            layout.append(image)
+
+        last_terrain_sticker = sticker_of_terrain[terrains[-1]].rectangle
+
+        assault_sticker = ImageUi.make(self._drawer, Rectangle(last_terrain_sticker.position
+                                                               + Vector2.right(sticker_shape.x * 1.5),
+                                                               last_terrain_sticker.shape),
+                                       self._sprites_loader.load_sticker_assault())
+
+        layer = Layer.as_multiple([
+            layout,
+            assault_sticker
+        ])
+
+        def on_layer_activity_was_set_for(is_active: bool, figure: type[fig.Figure]) -> None:
+            coord = self._cell_selector.get_coord()
+            if coord is MISSING:
+                layer.set_activity(False)
+                return
+
+            if not isinstance(self._session.board[coord].figure, figure):
+                return
+
+            if not is_active:
+                return
+
+            layer.set_activity(True)
+
+            assault_sticker.layer.set_activity(Movable in figure.FLAGS
+                                               and figure.get_cost_of(ZERO_ASSAULT) <= figure.MOVES_BUDGET)
+
+            if not (with_restricted_terrain_kinds := figure.FLAGS.get(WithRestrictedTerrainKinds)):
+                for sticker in sticker_of_terrain.values():
+                    sticker.layer.set_activity(False)
+                return
+
+            for terrain, sticker in sticker_of_terrain.items():
+                sticker.layer.set_activity(terrain not in with_restricted_terrain_kinds.terrain_kinds)
+
+        self._figure_menu_layer_activity_was_set_for.subscribe(on_layer_activity_was_set_for)
+
+        return layer
+
+    def _make_figure_menu_without_hints(self,
+                                        figure_type: type[fig.Figure],
+                                        buttons: list[ButtonUi | SwitchButtonUi],
+                                        need_resources: bool = True,
+                                        need_strength_and_hardness: bool = True) -> StretcherUi:
+        BUTTONS_COUNT = 5
+        assert len(buttons) <= BUTTONS_COUNT
+
+        scale = self._screen_shape.y / 720
+        background: Rectangle = self._get_figure_menu_background().rectangle
+
+        title_height = background.shape.y / 6
+        title_margin = Vector2(20 * scale, background.shape.y - 15 * scale - title_height)
         title = TextUi.make(self._drawer,
                             RectangleBuilder(self._screen_shape)
-                            .move(background.rectangle.position + title_margin)
-                            .set_shape(Vector2(background.rectangle.shape.x - title_margin.x * 2,
+                            .move(background.position + title_margin)
+                            .set_shape(Vector2(background.shape.x - title_margin.x * 2,
                                                title_height))
                             .build(),
                             TextDataBuilder()
@@ -1130,9 +1222,9 @@ class GameUiLayerMaker:
                             .build())
 
         layout_margin = Vector2(20, 20) * scale
-        buttons_position = background_margin + layout_margin
-        buttons_width = background.rectangle.shape.x - layout_margin.x * 2 - 5
-        buttons_height = background.rectangle.shape.y / 4
+        buttons_position = background.position + layout_margin
+        buttons_width = background.shape.x - layout_margin.x * 2 - 5
+        buttons_height = background.shape.y / 4
 
         margin_ratio = 1 - BUTTONS_COUNT / (buttons_width / buttons_height)
         buttons_layout = HorizontalLayoutUi(RectangleBuilder(self._screen_shape)
@@ -1180,12 +1272,11 @@ class GameUiLayerMaker:
         self._moves_maker.board_move_was_made.subscribe(lambda _: update(self._cell_selector.get_coord()))
         self._turn_start_preparations_had_finished.subscribe(lambda: update(self._cell_selector.get_coord()))
 
-        menu = StretcherUi(background.rectangle)
+        menu = StretcherUi(background)
         menu.extend([
             title,
             stats_and_flow,
             buttons_layout,
-            background,
         ])
 
         return menu
@@ -1531,17 +1622,21 @@ class GameUiLayerMaker:
     def _bind_layer_to_cell_with_figure_selection(self, layer: Layer, figure: type[fig.Figure]) -> None:
         layer.set_activity(False)
 
-        self._cell_selector.cell_was_unselected.subscribe(lambda: layer.set_activity(False))
+        def set_layer_activity(is_active: bool) -> None:
+            layer.set_activity(is_active)
+            self._figure_menu_layer_activity_was_set_for.invoke(is_active, figure)
+
+        self._cell_selector.cell_was_unselected.subscribe(lambda: set_layer_activity(False))
         self._cell_selector.cell_was_selected.subscribe(
-            lambda coord: layer.set_activity(self._is_ui_needed(coord, figure))
+            lambda coord: set_layer_activity(self._is_ui_needed(coord, figure))
         )
 
         def on_board_move_was_made(_: ValidMove) -> None:
             if (coord := self._cell_selector.get_coord()) is MISSING:
-                layer.set_activity(False)
+                set_layer_activity(False)
                 return
 
-            return layer.set_activity(self._is_ui_needed(coord, figure))
+            return set_layer_activity(self._is_ui_needed(coord, figure))
 
         self._moves_maker.board_move_was_made.subscribe(on_board_move_was_made)
 

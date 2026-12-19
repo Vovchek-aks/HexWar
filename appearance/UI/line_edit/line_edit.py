@@ -38,9 +38,9 @@ class LineEditUi(proto.ElementUi):
                        .set_clicks_catcher(ShapeLayer(self._rectangle))
                        .set_draw_function(self._draw)
                        .build())
-        self._layer.activity_was_changed.subscribe(lambda is_active: (manager.enable  # todo: fix!!!!
-                                                                      if is_active else
-                                                                      manager.disable)())
+        self._layer.activity_was_changed.subscribe(lambda is_active: manager.enable()  # todo: fix!!!!
+        if is_active else
+        manager.disable())
         return self
 
     _input_field: arcgui.UIInputText = field(hash=False)

@@ -3,6 +3,10 @@ from types import TracebackType, UnionType
 from typing import Protocol, Callable
 from abc import ABCMeta, abstractmethod
 
+from attrs import define
+
+from statuses import Status, DEFAULT_CACHE, MISSING
+
 
 class ContextManager[T](Protocol, metaclass=ABCMeta):
     @abstractmethod
@@ -28,3 +32,21 @@ def combine(*functions: Callable[[], None]) -> Callable[[], None]:
 
 def call(function: Callable[[], None]) -> None:
     function()
+
+
+@define
+class NoArgsCache[T, C]:
+    _func: Callable[[C], T]
+    _caller: C | Status = MISSING
+    _cache: T | Status = DEFAULT_CACHE
+
+    def init(self, caller: C) -> None:
+        self._caller = caller
+        self._cache = DEFAULT_CACHE
+
+    def __call__(self) -> T:
+        if self._cache is DEFAULT_CACHE:
+            cache = self._func(self._caller)
+            return cache
+
+        return self._cache

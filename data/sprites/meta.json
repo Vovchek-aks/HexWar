@@ -221,6 +221,41 @@
         0
       ]
     },
+    "sticker_desert": {
+      "file": "ui/sticker_desert.png",
+      "pivot": [
+        0,
+        0
+      ]
+    },
+    "sticker_forest": {
+      "file": "ui/sticker_forest.png",
+      "pivot": [
+        0,
+        0
+      ]
+    },
+    "sticker_mountain": {
+      "file": "ui/sticker_mountain.png",
+      "pivot": [
+        0,
+        0
+      ]
+    },
+    "sticker_swamp": {
+      "file": "ui/sticker_swamp.png",
+      "pivot": [
+        0,
+        0
+      ]
+    },
+    "sticker_assault": {
+      "file": "ui/sticker_assault.png",
+      "pivot": [
+        0,
+        0
+      ]
+    },
     "button_1": {
       "file": "ui/btn_1.png",
       "pivot": [

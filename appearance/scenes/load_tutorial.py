@@ -67,6 +67,7 @@ from appearance.game_engine.game_engine_arc.window import Window
 import appearance.protocols as proto
 from statuses import Status, MISSING
 from appearance.graphics.colors import PAUSE_MENU_BACKGROUND
+from timer import Timer
 
 
 def load_tutorial(window: Window,
@@ -179,8 +180,10 @@ def load_tutorial(window: Window,
                                            moves_maker,
                                            turn_start_preparations_had_finished.subscriber,
                                            actions_reader)
-    ui_layer = game_ui_layer_maker.make_for_tutorial(tutorial_index, end_turn_button_was_clicked.invoke,
-                                                     on_to_next_level_was_pressed, level_was_completed.subscriber)
+
+    with Timer():
+        ui_layer = game_ui_layer_maker.make_for_tutorial(tutorial_index, end_turn_button_was_clicked.invoke,
+                                                         on_to_next_level_was_pressed, level_was_completed.subscriber)
 
     yield language.get_sprite_loading_message()
     hatching_map = HatchingMap()

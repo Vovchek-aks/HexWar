@@ -236,7 +236,7 @@ class HeavyFactory(_Figure):
 
 class Settlement(_Figure):
     FLAGS = Flags.new(OnLand(),
-                      WithRestrictedTerrainKinds(),
+                      WithRestrictedTerrainKinds.make(ALL_TERRAINS),
                       Static(),
                       Private(),
                       Capturable(),
@@ -254,7 +254,7 @@ class Settlement(_Figure):
 
 class PrivateLightFactory(_Figure):
     FLAGS = Flags.new(OnLand(),
-                      WithRestrictedTerrainKinds(),
+                      WithRestrictedTerrainKinds.make(ALL_TERRAINS),
                       Static(),
                       Private(),
                       Capturable(),
@@ -295,7 +295,7 @@ class PrivateLightFactory(_Figure):
 
 class PrivateHeavyFactory(_Figure):
     FLAGS = Flags.new(OnLand(),
-                      WithRestrictedTerrainKinds(),
+                      WithRestrictedTerrainKinds.make(ALL_TERRAINS),
                       Static(),
                       Private(),
                       Capturable(),
