@@ -66,6 +66,7 @@ _SELECTED_LANGUAGE = "SELECTED_LANGUAGE"
 _SCREEN = "SCREEN"
 _FULLSCREEN = "FULLSCREEN"
 _WINDOWED = "WINDOWED"
+_CUSTOM = "CUSTOM"
 _WIDTH = "WIDTH"
 _HEIGHT = "HEIGHT"
 _AUDIO = "AUDIO"
@@ -336,6 +337,9 @@ class Language:
 
     def get_windowed_message(self) -> str:
         return self._ui[_WINDOWED]
+
+    def get_custom_message(self) -> str:
+        return self._ui[_CUSTOM]
 
     def get_width_message(self) -> str:
         return self._ui[_WIDTH]

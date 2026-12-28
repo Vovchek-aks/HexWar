@@ -18,17 +18,16 @@ class GameEngine:
              make_scene: Callable[[Window], proto.Scene]) -> "GameEngine":
         settings = Settings.open()
         screen_shape = settings.screen_shape
-        is_fullscreen = settings.if_fullscreen
+        is_fullscreen = not settings.is_windowed
 
         window = Window(ups, is_fullscreen, caption, screen_shape, need_visible_mouse=False)
         window.set_mouse_visible(False)
         scene_switcher = SceneSwitcher.make(make_scene(window))
-        self = cls(caption, window, scene_switcher)
+        self = cls(window, scene_switcher)
         window.update_started.subscribe(self.update)
         window.draw_event.subscribe(self.draw)
         return self
 
-    _caption: str
     _window: Window
     _scene_switcher: proto.SceneSwitcher
 

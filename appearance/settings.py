@@ -4,6 +4,7 @@ from attrs import frozen
 
 from files import read_json, write_json
 from mathematics.vector import Vector2Int
+from screen_shape_size_getter import get_screen_shape
 
 SETTINGS_FILE = Path("data/settings.json")
 
@@ -23,7 +24,10 @@ GRAPHICS = "graphics"
 SCREEN = "screen"
 WIDTH = "WIDTH"
 HEIGHT = "HEIGHT"
-IS_FULLSCREEN = "IS_FULLSCREEN"
+MODE = "MODE"
+WINDOWED = "WINDOWED"
+FULLSCREEN = "FULLSCREEN"
+CUSTOM = "CUSTOM"
 
 ANIMATIONS = "animations"
 NEED_TO_PLAY_BOT_MOVE_ANIMATIONS = "NEED_TO_PLAY_BOT_MOVE_ANIMATIONS"
@@ -60,7 +64,7 @@ class Settings:
                 SCREEN: {
                     WIDTH: keys[WIDTH],
                     HEIGHT: keys[HEIGHT],
-                    IS_FULLSCREEN: keys[IS_FULLSCREEN]
+                    MODE: keys[MODE]
                 }
             }
         }
@@ -85,8 +89,20 @@ class Settings:
         return self._audio[EFFECTS][VOLUME]
 
     @property
-    def if_fullscreen(self) -> bool:
-        return self._graphics[SCREEN][IS_FULLSCREEN]
+    def mode(self) -> str:
+        return self._graphics[SCREEN][MODE]
+
+    @property
+    def is_windowed(self) -> bool:
+        return self.mode == WINDOWED
+
+    @property
+    def is_fullscreen(self) -> bool:
+        return self.mode == FULLSCREEN
+
+    @property
+    def is_custom_screen(self) -> bool:
+        return self.mode == CUSTOM
 
     @property
     def need_to_play_bot_move_animations(self) -> bool:
@@ -94,6 +110,9 @@ class Settings:
 
     @property
     def screen_shape(self) -> Vector2Int:
+        if self.is_fullscreen:
+            return get_screen_shape()
+
         width = self._graphics[SCREEN][WIDTH]
         height = self._graphics[SCREEN][HEIGHT]
         return Vector2Int(width, height)

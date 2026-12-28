@@ -17,8 +17,8 @@ from appearance.graphics.colors import RECTANGLE_BUTTON, INVALID_RECTANGLE_BUTTO
 from appearance.graphics.sprites import SpritesLoader, Sprite
 from appearance.language import Language
 from appearance.layer import Layer
-from appearance.settings import Settings, MUSIC, VOICE, EFFECTS, LANGUAGE, IS_FULLSCREEN, WIDTH, HEIGHT, \
-    NEED_TO_PLAY_BOT_MOVE_ANIMATIONS
+from appearance.settings import Settings, MUSIC, VOICE, EFFECTS, LANGUAGE, WIDTH, HEIGHT, FULLSCREEN, WINDOWED, \
+    NEED_TO_PLAY_BOT_MOVE_ANIMATIONS, CUSTOM, MODE
 from color import Color
 from files import read_build_info, read_random_bot_names, read_finished_levels
 from game_session_saver import get_saved_maps, get_tutorials, SAVE_FOLDER, EDIT_MAP_FILE, GameSessionSaver
@@ -100,7 +100,7 @@ class MainMenuUiLayerMaker:
     def _make_apply_button(self,
                            value_changers: dict[str, TwoButtonsValueChanger[str | int]],
                            reload: Callable[[], None],
-                           include_screed_settings: bool) -> Layer:
+                           include_screen_settings: bool) -> Layer:
         def apply() -> None:
             settings: dict[str, str | float] = {
                 key: value_changers[key].value / _AUDIO_SETTER_STEPS
@@ -109,15 +109,16 @@ class MainMenuUiLayerMaker:
 
             @call
             def _fill_graphics() -> None:
-                if not include_screed_settings:
+                if not include_screen_settings:
                     current = Settings.open()
-                    settings[IS_FULLSCREEN] = current.if_fullscreen
+                    settings[MODE] = current.mode
                     settings[WIDTH] = current.screen_shape.x
                     settings[HEIGHT] = current.screen_shape.y
                     return
 
-                settings[IS_FULLSCREEN] = (value_changers[IS_FULLSCREEN].value
-                                           == self._language.get_fullscreen_message())
+                settings[MODE] = {self._language.get_windowed_message(): WINDOWED,
+                                  self._language.get_custom_message(): CUSTOM,
+                                  self._language.get_fullscreen_message(): FULLSCREEN}[value_changers[MODE].value]
                 settings[WIDTH] = value_changers[WIDTH].value
                 settings[HEIGHT] = value_changers[HEIGHT].value
 
@@ -146,7 +147,7 @@ class MainMenuUiLayerMaker:
     def _make_settings_changers(self,
                                 to_main_menu_was_pressed: Event[None],
                                 value_changers: dict[str, TwoButtonsValueChanger[str | int]],
-                                include_screed_settings: bool) -> Layer:
+                                include_screen_settings: bool) -> Layer:
         def reset() -> None:
             old_changers = self._get_changers()
             for key, changer in value_changers.items():
@@ -177,17 +178,26 @@ class MainMenuUiLayerMaker:
         self._add_changer(synchroniser, layout, self._language.get_effects_volume_message(), EFFECTS, changers,
                           value_changers, rectangle)
 
-        if include_screed_settings:
+        if include_screen_settings:
             layout.append(graphics := TextUi.make(self._drawer, Rectangle.zero(),
                                                   TextData.debug(self._language.get_graphics_message()),
                                                   is_center=True))
             titles_synchroniser.append(graphics)
-            self._add_changer(synchroniser, layout, self._language.get_width_message(), WIDTH, changers,
+
+            def on_mode_had_changed(value: str) -> None:
+                is_active = value != self._language.get_fullscreen_message()
+                width_row.layer.set_activity(is_active)
+                height_row.layer.set_activity(is_active)
+
+            self._add_changer(synchroniser, layout, self._language.get_screen_message(), MODE, changers,
                               value_changers, rectangle)
-            self._add_changer(synchroniser, layout, self._language.get_height_message(), HEIGHT, changers,
-                              value_changers, rectangle)
-            self._add_changer(synchroniser, layout, self._language.get_screen_message(), IS_FULLSCREEN, changers,
-                              value_changers, rectangle)
+            value_changers[MODE].value_had_changed.subscribe(on_mode_had_changed)
+            width_row = self._add_changer(synchroniser, layout, self._language.get_width_message(), WIDTH, changers,
+                                          value_changers, rectangle)
+            height_row = self._add_changer(synchroniser, layout, self._language.get_height_message(), HEIGHT, changers,
+                                           value_changers, rectangle)
+
+            on_mode_had_changed(changers[MODE].value)
 
         layout.append(other := TextUi.make(self._drawer, Rectangle.zero(),
                                            TextData.debug(self._language.get_other_message()), is_center=True))
@@ -209,7 +219,7 @@ class MainMenuUiLayerMaker:
                         key: str,
                         changers: dict[str, ValueChanger[T]],
                         value_changers: dict[str, TwoButtonsValueChanger[T]],
-                        rectangle: Rectangle) -> None:
+                        rectangle: Rectangle) -> HorizontalLayoutUi:
         changer = changers[key]
         text = f"{text}:"
         margin_ratio = .13
@@ -222,6 +232,8 @@ class MainMenuUiLayerMaker:
             self._sprites_loader, self._drawer, self._mouse_movement_observer))
         synchroniser.append(text_ui)
         value_changers[key] = value_changer
+
+        return horizontal
 
     def _get_changers_rectangle(self) -> Rectangle:
         width = self._screen_shape.x / 2
@@ -245,9 +257,15 @@ class MainMenuUiLayerMaker:
         languages.remove(settings.selected_language)
         languages.insert(0, settings.selected_language)
 
-        screen_mods = [self._language.get_fullscreen_message(), self._language.get_windowed_message()]
-        if not settings.if_fullscreen:
-            screen_mods = screen_mods[::-1]
+        screen_mods = [
+            self._language.get_windowed_message(),
+            self._language.get_fullscreen_message(),
+            self._language.get_custom_message(),
+        ]
+        if settings.is_fullscreen:
+            screen_mods = [*screen_mods[1:], screen_mods[0]]
+        if settings.is_custom_screen:
+            screen_mods = [screen_mods[-1], *screen_mods[:-1]]
 
         bot_animation_states = [self._language.get_on_message(), self._language.get_off_message()]
         if not settings.need_to_play_bot_move_animations:
@@ -261,7 +279,7 @@ class MainMenuUiLayerMaker:
             EFFECTS: IntChanger(round(_AUDIO_SETTER_STEPS * settings.effects_volume), *audio_changer_range),
             WIDTH: IntChanger(settings.screen_shape.x, *screen_shape_changer_range),
             HEIGHT: IntChanger(settings.screen_shape.y, *screen_shape_changer_range),
-            IS_FULLSCREEN: ListChanger(screen_mods),
+            MODE: ListChanger(screen_mods),
             LANGUAGE: ListChanger(languages),
             NEED_TO_PLAY_BOT_MOVE_ANIMATIONS: ListChanger(bot_animation_states)
         }
@@ -321,8 +339,8 @@ class MainMenuUiLayerMaker:
             on_map_editor_was_requested()
 
         new_and_open.append(new_button := self._make_null_button(self._language.get_make_new_map_message(),
-                                                             on_new_map_was_pressed,
-                                                             self._sprites_loader.load_button_5()))
+                                                                 on_new_map_was_pressed,
+                                                                 self._sprites_loader.load_button_5()))
 
         is_map_from_editor_exists = (SAVE_FOLDER / EDIT_MAP_FILE).exists()
         new_and_open.append(open_button := self._make_null_button(self._language.get_load_existing_map_message(),
@@ -689,7 +707,7 @@ class MainMenuUiLayerMaker:
         authors_and_close = HorizontalLayoutUi(Rectangle.zero(), reserved=2)
         layout.append(authors_and_close)
         authors_and_close.append(authors := self._make_menu_button(self._language.get_authors_message(),
-                                                               authors_was_pressed.invoke, turn_tabs_off))
+                                                                   authors_was_pressed.invoke, turn_tabs_off))
         authors_and_close.append(close := self._make_null_button(self._language.get_exit_message(), exit_was_pressed))
 
         synchroniser = TextSizeSynchroniser()

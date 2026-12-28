@@ -76,6 +76,7 @@
     "SCREEN": "Экран",
     "FULLSCREEN": "Полный",
     "WINDOWED": "Оконный",
+    "CUSTOM": "Кастомный",
     "WIDTH": "Ширина",
     "HEIGHT": "Высота",
     "AUDIO": "Аудио",
