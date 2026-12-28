@@ -1,9 +1,9 @@
 from typing import Iterator
-from time import perf_counter as time
 
 from attrs import define, field
 
 import core.protocols as proto
+from core.player.inputers.event_player_inputer import EventPlayerInputer
 from statuses import Status, MISSING, ABORT_NEEDED
 from observer import Event, OnEventSubscriber
 
@@ -27,7 +27,6 @@ class AnnexationMapUpdater(proto.AnnexationMapUpdater):
 
     _session: proto.GameSession
     _map: proto.AnnexationMap
-    _last_move_time: float = 0
 
     _players_queue: list[proto.Player] = field(init=False, factory=list)
     _process: Iterator[None] | Status = field(init=False, default=MISSING)
@@ -101,8 +100,6 @@ class AnnexationMapUpdater(proto.AnnexationMapUpdater):
         self._process = MISSING
 
     def _on_annexations_might_have_changed(self, player: proto.Player) -> None:
-        self._last_move_time = time()
-
         cells = self._session.cells
         neighbors = ((cells.with_owner(player) & cells.at_front)  # todo
                      .at_outer_boundry(self._session.board)
@@ -112,8 +109,6 @@ class AnnexationMapUpdater(proto.AnnexationMapUpdater):
         self.push(player)
 
     def _on_board_move_was_made(self, _: proto.ValidMove) -> None:
-        self._last_move_time = time()
-
         if not self._players_queue:
             return
 
@@ -123,7 +118,11 @@ class AnnexationMapUpdater(proto.AnnexationMapUpdater):
 
     def _start_next(self) -> None:
         assert self._players_queue
+        player = self._players_queue[0]
 
-        skips = 80 if time() - self._last_move_time <= 1 else 10
-        self._process = self._map.update_for(self._players_queue[0], initial_frame_skips=skips)
-        self._update_for_player_was_started.invoke(self._players_queue[0])
+        skips = 5
+        if isinstance(player.inputer, EventPlayerInputer):
+            skips = 80
+
+        self._process = self._map.update_for(player, initial_frame_skips=skips)
+        self._update_for_player_was_started.invoke(player)
