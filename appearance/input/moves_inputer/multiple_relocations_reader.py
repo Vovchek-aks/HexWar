@@ -80,7 +80,7 @@ class MultipleRelocationsReader(proto.MultipleRelocationsReader):
 
         assert (movable := cell.figure.FLAGS.get(Movable)) is not MISSING
 
-        player = self._session.master.current_player
+        player = cell.owner
         strength = movable.strength(from_coord, board)
         allowed = self._get_allowed(player, target.owner, strength, cell.figure)
         bad_terrains = cells.at_terrain(*self._get_bad_terrain_kinds_of(cell.figure))
@@ -91,7 +91,7 @@ class MultipleRelocationsReader(proto.MultipleRelocationsReader):
         possible_moves_count = (cell.figure.MOVES_BUDGET //
                                 cell.figure.get_cost_of(Relocation(Vector2Int.zero(), Vector2Int.zero())))
         path_searcher = PathSearcher.make(board, target,
-                                          (Cells({cell, target}), 0),
+                                          # (Cells({cell, target}), 0),
                                           (good, 1),
                                           (bad, possible_moves_count))
         path = path_searcher.search_from(cell)
