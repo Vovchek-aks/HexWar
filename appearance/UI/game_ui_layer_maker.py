@@ -48,6 +48,7 @@ from core.resources import Dollars, LightIndustryProducts, HeavyIndustryProducts
 from mathematics.rectangle import Rectangle, RectangleBuilder
 from mathematics.vector import Vector2, Vector2Int
 import core.figures.figure as fig
+from tags_counter import TagsCounter
 from my_types import combine, NoArgsCache
 from observer import Event, OnEventSubscriber
 from statuses import MISSING, Status
@@ -74,6 +75,7 @@ class GameUiLayerMaker:
     def __attrs_post_init__(self) -> None:
         self._get_figure_menu_background.init(self)
         self._get_figure_menu_stickers.init(self)
+        self._get_figure_hint_background.init(self)
 
     def make(self, on_end_turn_button_was_clicked: Callable[[], None]) -> Layer:
         resources, players_turn = self._make_resources_and_player_turn()
@@ -614,7 +616,7 @@ class GameUiLayerMaker:
         hint_margin_ratio = 0.03
         layout = HorizontalLayoutUi(RectangleBuilder(self._screen_shape)
                                     .from_left_bottom()
-                                    .move(Vector2(20, 20))
+                                    .move(rectangle.position)
                                     .set_shape(Vector2(rectangle.shape.x * 2 / (1 - hint_margin_ratio),
                                                        rectangle.shape.y))
                                     .adjust_for_shape()
@@ -628,9 +630,9 @@ class GameUiLayerMaker:
         layout.append(hint_box)
 
         buttons_availability_setters = list[Callable[[], None]]()
-        buttons.append(self._make_figures_creation_buttons(hint_box, shape, table, rectangle,
+        buttons.append(self._make_figures_creation_buttons(hint_box, shape, table, buttons.rectangle,
                                                            buttons_availability_setters))
-        buttons.append(ImageUi.make(self._drawer, rectangle, self._sprites_loader.load_background_2_to_3()))
+        buttons.append(ImageUi.make(self._drawer, buttons.rectangle, self._sprites_loader.load_background_2_to_3()))
 
         def set_buttons_availability() -> None:
             if not layout.layer.is_active:
@@ -667,15 +669,24 @@ class GameUiLayerMaker:
         button_size = rectangle.shape.y * (1 - height_margin_ratio) / shape.y
         width_margin_ratio = 1 - button_size * shape.x / rectangle.shape.x
 
+        background = ImageUi.make(self._drawer, hint_box.rectangle, self._sprites_loader.load_background_2_to_3())
+        counter = TagsCounter()
+
         layout = VerticalLayoutUi(rectangle, height_margin_ratio, reserved=shape.y)
         for row in table:
-            self._add_row_of_creation_buttons_with(layout, hint_box, shape.x, width_margin_ratio,
+            self._add_row_of_creation_buttons_with(layout, background, counter, hint_box, shape.x, width_margin_ratio,
                                                    buttons_availability_setters, *row)
+
+        hint_box.append(background)
+        background.layer.set_activity(False)
+        counter.tags_count_had_changed.subscribe(background.layer.set_activity)
 
         return layout
 
     def _add_row_of_creation_buttons_with(self,
                                           layout: VerticalLayoutUi,
+                                          background: ImageUi,
+                                          counter: TagsCounter,
                                           hint_box: BoxUi,
                                           width: int,
                                           margin_ratio: float,
@@ -684,22 +695,25 @@ class GameUiLayerMaker:
         horizontal_layout = HorizontalLayoutUi(Rectangle.zero(), margin_ratio, reserved=width)
         layout.append(horizontal_layout)
         for figure in figures:
-            horizontal_layout.append(self._make_figure_creation_button(figure, hint_box, buttons_availability_setters))
+            horizontal_layout.append(self._make_figure_creation_button(figure, background, counter, hint_box,
+                                                                       buttons_availability_setters))
 
     def _make_figure_creation_button(self,
                                      figure: type[fig.Figure],
+                                     background: ImageUi,
+                                     counter: TagsCounter,
                                      hint_box: BoxUi,
                                      buttons_availability_setters: list[Callable[[], None]]) -> ButtonUi:
         white_background = self._sprites_loader.load_figure_creation_button_for(figure)
-        background = white_background.colored_in(DEFAULT_BUTTON)
+        background_color = white_background.colored_in(DEFAULT_BUTTON)
         background_active = white_background.colored_in(ACTIVE_BUTTON)
         background_invalid = white_background.colored_in(INVALID_BUTTON)
 
-        button = ButtonUi.make(self._drawer, Rectangle.ones(), background,
+        button = ButtonUi.make(self._drawer, Rectangle.ones(), background_color,
                                self._mouse_movement_observer)
 
         hint_synchroniser = TextSizeSynchroniser()
-        hint_box.append(self._make_figure_creation_button_hint(hint_synchroniser, figure, button))
+        hint_box.append(self._make_figure_creation_button_hint(background, counter, hint_synchroniser, figure, button))
         hint_synchroniser.synchronise()
 
         def is_available() -> bool:
@@ -710,7 +724,7 @@ class GameUiLayerMaker:
                 button.image.set_sprite(background_invalid)
                 return
 
-            button.image.set_sprite(background
+            button.image.set_sprite(background_color
                                     if button.image.sprite.get() is background_invalid.get() else
                                     button.image.sprite)
 
@@ -749,6 +763,8 @@ class GameUiLayerMaker:
         return button
 
     def _make_figure_creation_button_hint(self,
+                                          background: ImageUi,
+                                          counter: TagsCounter,
                                           synchroniser: TextSizeSynchroniser,
                                           figure: type[fig.Figure],
                                           button: ButtonUi) -> StretcherUi:
@@ -766,7 +782,7 @@ class GameUiLayerMaker:
         synchroniser.extend(*content_ui)
 
         self._append_resources(synchroniser, content_ui, figure.FLAGS.get(Creatable).cost)
-        hint = self._make_button_hint(title, content_ui, button)
+        hint = self._make_button_hint(title, content_ui, button, background.rectangle, lambda: True, counter)
 
         return hint
 
@@ -1075,32 +1091,40 @@ class GameUiLayerMaker:
                           need_strength_and_hardness: bool = True) -> Layer:
         assert len(buttons) == len(button_tags)
 
-        background = self._get_figure_menu_background()
+        menu_background = self._get_figure_menu_background()
         stickers = self._get_figure_menu_stickers()
         menu_content = self._make_figure_menu_without_hints(figure, buttons, need_resources, need_strength_and_hardness)
-        menu_width, menu_height = background.rectangle.shape
-        hint_box = BoxUi(Rectangle(background.rectangle.position + Vector2.right() * (10 + menu_width),
-                                   Vector2(menu_height, menu_height)))
+
+        hint_background: ImageUi = self._get_figure_hint_background()
+        hint_box = BoxUi(hint_background.rectangle)
+
+        counter = TagsCounter()
+
+        layer = Layer.as_multiple([
+            menu_content,
+            menu_background,
+            stickers,
+            hint_box,
+            hint_background
+        ])
 
         for button, tag in zip(buttons, button_tags):
             if not isinstance(button, SwitchButtonUi):
                 synchroniser = TextSizeSynchroniser()
                 hint_box.append(self._make_figure_menu_button_hint(synchroniser, button, tag,
-                                                                   hint_box.rectangle.shape))
+                                                                   hint_background.rectangle,
+                                                                   layer, counter))
                 synchroniser.synchronise()
                 continue
             for button_, tag_ in zip(button.buttons, tag):
                 synchroniser = TextSizeSynchroniser()
                 hint_box.append(self._make_figure_menu_button_hint(synchroniser, button_, tag_,
-                                                                   hint_box.rectangle.shape))
+                                                                   hint_background.rectangle,
+                                                                   layer, counter))
                 synchroniser.synchronise()
 
-        layer = Layer.as_multiple([
-            menu_content,
-            background,
-            stickers,
-            hint_box,
-        ])
+        counter.tags_count_had_changed.subscribe(hint_background.layer.set_activity)
+        hint_background.layer.set_activity(False)
 
         self._bind_layer_to_cell_with_figure_selection(layer, figure)
         return layer
@@ -1119,6 +1143,20 @@ class GameUiLayerMaker:
                                   .adjust_for_shape()
                                   .build(),
                                   self._sprites_loader.load_background_3_to_2())
+
+        return background
+
+    @NoArgsCache
+    def _get_figure_hint_background(self) -> ImageUi:
+        return self._make_figure_hint_background()
+
+    def _make_figure_hint_background(self) -> ImageUi:
+        menu_background = self._get_figure_menu_background()
+        menu_width, menu_height = menu_background.rectangle.shape
+        background = ImageUi.make(self._drawer,
+                                  Rectangle(menu_background.rectangle.position + Vector2.right(10 + menu_width),
+                                            Vector2(menu_height, menu_height)),
+                                  self._sprites_loader.load_background_2_to_3())
 
         return background
 
@@ -1410,10 +1448,12 @@ class GameUiLayerMaker:
                                       synchroniser: TextSizeSynchroniser,
                                       button: ButtonUi,
                                       tag: str,
-                                      shape: Vector2) -> StretcherUi:
+                                      background: Rectangle,
+                                      menu_content: Layer,
+                                      counter: TagsCounter) -> StretcherUi:
         return self._make_button_hint(self._language.get_name_of_figures_action(tag),
                                       self._get_figure_menu_hint_content_for(tag, synchroniser),
-                                      button, shape)
+                                      button, background, lambda: menu_content.is_active, counter)
 
     def _get_figure_menu_hint_content_for(self,
                                           action_tag: str,
@@ -1493,89 +1533,119 @@ class GameUiLayerMaker:
                           title: str,
                           content: list[ElementUi],
                           button: ButtonUi,
-                          shape: Vector2 = Vector2(200, 300)) -> StretcherUi:
-        hint = self._make_null_hint(title, content, shape)
+                          background: Rectangle,
+                          is_active: Callable[[], bool],
+                          counter: TagsCounter) -> StretcherUi:
+        hint = self._make_null_hint(title, content, background)
 
         def get_hint_activity() -> bool:
-            if not button.layer.is_active:
+            if not is_active():
                 return False
 
             fake_click = Click(self._mouse_movement_observer.mouse_position, MouseButtons())
             return button.layer.can_catch(fake_click)
 
-        hint.layer.set_activity(False)
-        self._mouse_movement_observer.mouse_was_moved.subscribe(lambda _: hint.layer.set_activity(get_hint_activity()))
-        button.was_clicked.subscribe(lambda: hint.layer.set_activity(get_hint_activity()))
+        def set_hint_activity(is_active: bool) -> None:
+            hint.layer.set_activity(is_active)
+            counter.update_state(title, is_active)
+
+        set_hint_activity(False)
+        self._mouse_movement_observer.mouse_was_moved.subscribe(lambda _: set_hint_activity(get_hint_activity()))
+        button.was_clicked.subscribe(lambda: set_hint_activity(get_hint_activity()))
 
         return hint
 
-    def _make_tutorial_hints(self, tutorial_index: int) -> BoxUi:
+    def _make_tutorial_hints(self, tutorial_index: int) -> Layer:
         margin = 20
-        box = BoxUi(RectangleBuilder(self._screen_shape)
-                    .from_right_up()
-                    .set_shape(Vector2(self._screen_shape.x / 4.7,
-                                       self._screen_shape.x / 4))
-                    .move(Vector2.ones() * margin)
-                    .adjust_for_shape()
-                    .build())
+        background = ImageUi.make(self._drawer,
+                                  RectangleBuilder(self._screen_shape)
+                                  .from_right_up()
+                                  .set_shape(Vector2(self._screen_shape.x * 0.2,
+                                                     self._screen_shape.x * 0.21))
+                                  .move(Vector2.ones() * margin)
+                                  .adjust_for_shape()
+                                  .build(),
+                                  self._sprites_loader.load_background_2_to_3())
+        box = BoxUi(background.rectangle)
+        hints = list[StretcherUi]()
         for index, content in enumerate(self._language.get_tutorial_hints(tutorial_index)):
             synchroniser = TextSizeSynchroniser()
-            box.append(self._make_tutorial_hint(synchroniser, index, content))
+            box.append(hint := self._make_tutorial_hint(synchroniser, index, content, background.rectangle))
+            hints.append(hint)
+            hint.layer.set_activity(False)
             synchroniser.synchronise()
 
-        return box
-
-    def _make_tutorial_hint(self,
-                            synchroniser: TextSizeSynchroniser,
-                            content_index: int,
-                            content: list[str]) -> StretcherUi:
-        content_ui = [TextUi.make(self._drawer,
-                                  Rectangle.zero(),
-                                  self._get_text_data_builder_for_hint(line)
-                                  .build())
-                      for line in content]
-        synchroniser.extend(*content_ui)
-        hint = self._make_null_hint(self._language.get_page_message(content_index), content_ui)
-        rectangle = hint.rectangle
-        position = rectangle.position
-        shape = rectangle.shape
-
+        shape = background.rectangle.shape
+        position = background.rectangle.position
         top_margin = 10
         width = shape.x / 3
-        height = width * .7
+        height = width * .5
         skip = self._make_null_button(self._language.get_next_message())
         skip.set_rectangle(Rectangle(
             position.with_y(position.y - top_margin - height),
             Vector2(width, height)
         ))
 
-        stretcher = StretcherUi(Rectangle(
-            skip.rectangle.position, shape.with_y(shape.y + top_margin + height)
-        ))
-        stretcher.append(hint)
-        stretcher.append(skip)
+        active_hint_index = 0
+        hints[active_hint_index].layer.set_activity(True)
 
-        skip.was_clicked.subscribe(lambda: stretcher.layer.set_activity(False))
+        def on_skip_was_clicked() -> None:
+            nonlocal active_hint_index
 
-        return stretcher
+            hints[active_hint_index].layer.set_activity(False)
+            active_hint_index += 1
+
+            if active_hint_index == len(hints):
+                layer.set_activity(False)
+                return
+
+            hints[active_hint_index].layer.set_activity(True)
+
+        skip.was_clicked.subscribe(on_skip_was_clicked)
+
+        layer = Layer.as_multiple([
+            box,
+            skip,
+            background
+        ])
+
+        return layer
+
+    def _make_tutorial_hint(self,
+                            synchroniser: TextSizeSynchroniser,
+                            content_index: int,
+                            content: list[str],
+                            background: Rectangle) -> StretcherUi:
+        content_ui = [TextUi.make(self._drawer,
+                                  Rectangle.zero(),
+                                  self._get_text_data_builder_for_hint(line)
+                                  .build())
+                      for line in content]
+        synchroniser.extend(*content_ui)
+        title = self._language.get_page_message(content_index)
+        hint = self._make_null_hint(title, content_ui, background)
+
+        return hint
 
     def _make_null_hint(self,
                         title: str,
                         content: list[ElementUi],
-                        shape: Vector2 = Vector2(200, 300)) -> StretcherUi:
+                        background: Rectangle) -> StretcherUi:
         MIN_LINES_COUNT = 8
 
-        background = ImageUi.make(self._drawer,
-                                  Rectangle(Vector2.zero(), shape),
-                                  self._sprites_loader.load_background_2_to_3())
+        shape = background.shape
 
-        title_margin = Vector2(18 * shape.x / 200, 18 * shape.y / 300)
+        background_left_top = background.position + Vector2.up(shape.y)
+
         title_height = shape.y / 10
+        title_margin = (Vector2(18 * shape.x / 200,
+                                -18 * shape.y / 300 - title_height)
+                        + background_left_top)
         title_ui = TextUi.make(self._drawer,
-                               RectangleBuilder(Vector2Int.from_vector2(background.rectangle.shape, strict=False))
-                               .from_left_up()
+                               RectangleBuilder(self._screen_shape)
+                               .from_left_bottom()
                                .move(title_margin)
-                               .set_shape(Vector2(shape.x - title_margin.x * 2,
+                               .set_shape(Vector2(shape.x - (title_margin.x - background_left_top.x) * 2,
                                                   title_height))
                                .adjust_for_shape()
                                .build(),
@@ -1591,14 +1661,17 @@ class GameUiLayerMaker:
                                    .build())
                        ] * (MIN_LINES_COUNT - len(content))
         content = blank_lines[:len(blank_lines) // 2] + content + blank_lines[len(blank_lines) // 2:]
-        content_margin = Vector2(title_margin.x, 10 + title_margin.y + title_height)
-        bottom_margin = 30
-        content_ui = VerticalLayoutUi(RectangleBuilder(Vector2Int.from_vector2(background.rectangle.shape,
-                                                                               strict=False))
-                                      .from_left_up()
+        scale = shape.y / 225
+        bottom_margin = 20 * scale
+        top_margin = 10 * scale
+        content_margin = Vector2(title_margin.x, background.position.y + bottom_margin)
+        content_ui = VerticalLayoutUi(RectangleBuilder(self._screen_shape)
+                                      .from_left_bottom()
                                       .move(content_margin)
                                       .set_shape(Vector2(title_ui.rectangle.shape.x,
-                                                         shape.y - content_margin.y - bottom_margin))
+                                                         title_ui.rectangle.position.y
+                                                         - top_margin
+                                                         - content_margin.y))
                                       .adjust_for_shape()
                                       .build(),
                                       reserved=len(content))
@@ -1606,10 +1679,9 @@ class GameUiLayerMaker:
         for line in content:
             content_ui.append(line)
 
-        stretcher = StretcherUi(background.rectangle)
+        stretcher = StretcherUi(background)
         stretcher.append(title_ui)
         stretcher.append(content_ui)
-        stretcher.append(background)
         return stretcher
 
     @staticmethod
